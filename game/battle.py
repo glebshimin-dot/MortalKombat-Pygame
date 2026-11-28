@@ -53,4 +53,6 @@ class Battle:
             pygame.draw.rect(screen, 'white', (x - 2, 18, 404, 34))
             pygame.draw.rect(screen, 'red', (x, 20, 400, 30))
             pygame.draw.rect(screen, 'green', (x, 20, 400 * fighter.health / fighter.character.health, 30))
-            screen.blit(font.render(f'P{i + 1}: {self.score[i]}', True, 'white'), (x, 60))
+            label = f'{fighter.character.name}: {self.score[i]}'
+            screen.blit(font.render(label, True, 'black'), (x + 2, 62))
+            screen.blit(font.render(label, True, 'white'), (x, 60))
