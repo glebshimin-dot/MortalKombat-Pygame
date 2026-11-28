@@ -29,6 +29,18 @@ class MainMenuTests(unittest.TestCase):
         for char in 'ИУКГришаГлебЕгорПрыжок':
             self.assertIsNotNone(menu.text_font.metrics(char)[0])
 
+    def test_separate_backgrounds_and_text_compositing(self):
+        menu = Menu(pygame.font.Font(None, 36))
+        self.assertNotEqual(pygame.image.tostring(menu.background, 'RGB'),
+                            pygame.image.tostring(menu.selection_background, 'RGB'))
+        self.screen.fill((25, 35, 45))
+        menu.centered(self.screen, menu.title_font, 'ИУК4-33Б', (250, 240, 230), (500, 150))
+        rect = menu.title_font.render('ИУК4-33Б', True, (250, 240, 230)).get_rect(center=(500, 150))
+        pixels = {tuple(self.screen.get_at((x, y))) for x in range(rect.left, rect.right)
+                  for y in range(rect.top, rect.bottom)}
+        self.assertIn((25, 35, 45, 255), pixels)
+        self.assertGreater(len(pixels), 2)
+
     def test_enter_and_click_open_selection(self):
         for event in [pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN),
                       pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(450, 280))]:

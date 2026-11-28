@@ -13,11 +13,12 @@ class Menu:
         self.button_font = pygame.font.Font(None, 39)
         self.key_font = pygame.font.Font(None, 16)
         self.play_button = pygame.Rect(400, 260, 200, 55)
-        self.background = self.load_background()
+        self.background = self.load_background('main_menu_background.png')
+        self.selection_background = self.load_background('menu_background.png')
 
-    def load_background(self):
+    def load_background(self, filename):
         try:
-            image = pygame.image.load(ASSETS / 'backgrounds' / 'menu_background.png').convert()
+            image = pygame.image.load(ASSETS / 'backgrounds' / filename).convert()
             # Заполняем экран, сохраняя пропорции и обрезая лишнее по центру.
             scale = max(WIDTH / image.get_width(), HEIGHT / image.get_height())
             image = pygame.transform.smoothscale(image, (round(image.get_width() * scale),
@@ -35,7 +36,14 @@ class Menu:
     @staticmethod
     def centered(screen, font, text, color, center):
         image = font.render(text, True, color)
-        screen.blit(image, image.get_rect(center=center))
+        rect = image.get_rect(center=center)
+        # Сначала смешиваем текст с копией фона на программной поверхности.
+        # Это сохраняет прозрачность букв при выводе на поверхность окна.
+        area = rect.clip(screen.get_rect())
+        if area.width and area.height:
+            backdrop = screen.subsurface(area).copy().convert()
+            backdrop.blit(image, (rect.x - area.x, rect.y - area.y))
+            screen.blit(backdrop, area)
 
     def panel(self, screen, rect, title, rows):
         panel = pygame.Surface(rect.size, pygame.SRCALPHA)

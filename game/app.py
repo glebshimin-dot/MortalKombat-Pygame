@@ -96,7 +96,7 @@ class App:
                 if winner is not None:
                     state = 'winner'
             elif state == 'selection':
-                selection.draw(screen, font, menu.background)
+                selection.draw(screen, font, menu.selection_background)
             elif state == 'pause':
                 battle.draw(screen, font)
                 overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
