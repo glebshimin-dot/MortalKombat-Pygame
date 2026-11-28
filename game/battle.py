@@ -12,10 +12,23 @@ class Battle:
     def reset(self):
         self.fighters = [
             Fighter(index + 1, character, 200 if index == 0 else 700,
-                    [self.audio.sound(name) for name in character.sounds])
+                    [self.audio.sound(name) for name in character.sounds], self.audio)
             for index, character in enumerate(self.characters)
         ]
         self.round_end = None
+
+    def taunt(self, player):
+        if self.round_end is None:
+            self.fighters[player - 1].taunt()
+
+    def resume_after(self, elapsed):
+        # Исключаем время паузы из игровых таймеров.
+        if self.round_end is not None:
+            self.round_end += elapsed
+        for fighter in self.fighters:
+            fighter.animation.updated += elapsed
+            if fighter.last_taunt is not None:
+                fighter.last_taunt += elapsed
 
     def update(self, keys):
         a, b = self.fighters

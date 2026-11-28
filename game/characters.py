@@ -20,6 +20,8 @@ class Character:
     scale: int = 4
     offset: tuple[int, int] = (50, 23)
     sounds: tuple[str, str] = ('punch.mp3', 'punch.mp3')
+    taunt_frame_ms: int = 150
+    taunt_cooldown_ms: int = 3000
     health: int = 200
     damage: tuple[int, int] = (20, 10)
     color: tuple[int, int, int] = (200, 120, 80)

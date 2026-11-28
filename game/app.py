@@ -25,15 +25,28 @@ class App:
         selection = None
         play_button = pygame.Rect(400, 260, 200, 55)
         running = True
+        held_taunts = set()
+        pause_started = 0
+        pause_buttons = [pygame.Rect(370, 250 + i * 65, 260, 50) for i in range(3)]
         while running:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     running = False
+                elif event.type == pygame.KEYUP:
+                    held_taunts.discard(event.key)
                 elif event.type == pygame.KEYDOWN:
+                    if event.key in (pygame.K_f, pygame.K_l):
+                        if event.key not in held_taunts and state == 'battle':
+                            battle.taunt(1 if event.key == pygame.K_f else 2)
+                        held_taunts.add(event.key)
                     if event.key == pygame.K_ESCAPE:
                         if state == 'battle':
+                            pause_started = pygame.time.get_ticks()
+                            audio.pause()
                             state = 'pause'
                         elif state == 'pause':
+                            battle.resume_after(pygame.time.get_ticks() - pause_started)
+                            audio.resume()
                             state = 'battle'
                         elif state == 'selection':
                             state = 'menu'
@@ -44,12 +57,26 @@ class App:
                             selection = Selection(CHARACTERS.values())
                             state = 'selection'
                         elif state == 'pause':
+                            battle.resume_after(pygame.time.get_ticks() - pause_started)
+                            audio.resume()
                             state = 'battle'
                         elif state == 'selection' and len(selection.selected) == 2:
                             battle = Battle(audio, background, selection.selected)
                             state = 'battle'
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                    if state == 'selection':
+                    if state == 'pause':
+                        if pause_buttons[0].collidepoint(event.pos):
+                            battle.resume_after(pygame.time.get_ticks() - pause_started)
+                            audio.resume()
+                            state = 'battle'
+                        elif pause_buttons[1].collidepoint(event.pos):
+                            audio.stop_effects()
+                            audio.resume()
+                            battle = None
+                            state = 'menu'
+                        elif pause_buttons[2].collidepoint(event.pos):
+                            running = False
+                    elif state == 'selection':
                         result = selection.click(event.pos)
                         if result == 'back':
                             state = 'menu'
@@ -69,12 +96,20 @@ class App:
                 selection.draw(screen, font)
             elif state == 'pause':
                 battle.draw(screen, font)
-                menu.draw(screen, 'PAUSED', ['ENTER / ESC - resume'])
+                overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+                overlay.fill((0, 0, 0, 190))
+                screen.blit(overlay, (0, 0))
+                title = font.render('PAUSED', True, 'white')
+                screen.blit(title, title.get_rect(center=(500, 200)))
+                for rect, label in zip(pause_buttons, ('RESUME', 'MAIN MENU', 'QUIT')):
+                    pygame.draw.rect(screen, (65, 75, 95), rect, border_radius=5)
+                    text = font.render(label, True, 'white')
+                    screen.blit(text, text.get_rect(center=rect.center))
             elif state == 'winner':
                 menu.draw(screen, f'PLAYER {winner} WINS', ['PLAY AGAIN', 'ESC - quit'])
                 pygame.draw.rect(screen, 'white', play_button, 2)
             else:
-                menu.draw(screen, 'ZOINKS KOMBAT', ['PLAY', 'P1: A D W R T', 'P2: arrows O P', 'ESC - quit'])
+                menu.draw(screen, 'ZOINKS KOMBAT', ['PLAY', 'P1: A D W R T F', 'P2: arrows O P L', 'ESC - quit'])
                 pygame.draw.rect(screen, 'white', play_button, 2)
             pygame.display.flip()
             clock.tick(FPS)
