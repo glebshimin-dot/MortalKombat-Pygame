@@ -58,22 +58,31 @@ class Menu:
             key_rect = pygame.Rect(rect.x + 15, y, 75, 31)
             pygame.draw.rect(screen, (62, 46, 48), key_rect, border_radius=4)
             pygame.draw.rect(screen, (181, 145, 128), key_rect, 1, border_radius=4)
-            key_font = self.key_font if self.text_font.size(key)[0] > key_rect.width - 10 else self.text_font
-            self.centered(screen, key_font, key, (255, 240, 216), key_rect.center)
+            if key == 'ARROWS':
+                # Рисуем стрелки средствами Pygame, независимо от шрифта.
+                color = (255, 240, 216)
+                x, y = key_rect.center
+                pygame.draw.line(screen, color, (x - 25, y), (x - 9, y), 2)
+                pygame.draw.polygon(screen, color, [(x - 25, y), (x - 19, y - 5), (x - 19, y + 5)])
+                pygame.draw.line(screen, color, (x + 9, y), (x + 25, y), 2)
+                pygame.draw.polygon(screen, color, [(x + 25, y), (x + 19, y - 5), (x + 19, y + 5)])
+                pygame.draw.line(screen, color, (x, y + 7), (x, y - 7), 2)
+                pygame.draw.polygon(screen, color, [(x, y - 7), (x - 5, y - 1), (x + 5, y - 1)])
+            else:
+                key_font = self.key_font if self.text_font.size(key)[0] > key_rect.width - 10 else self.text_font
+                self.centered(screen, key_font, key, (255, 240, 216), key_rect.center)
             screen.blit(self.text_font.render(label, True, (239, 231, 219)), (rect.x + 101, y + 5))
 
     def draw_main(self, screen, mouse_pos, pressed=False):
         screen.blit(self.background, (0, 0))
-        self.centered(screen, self.title_font, 'ЗОЙНКС КОМБАТ', (255, 232, 203), (500, 55))
+        self.centered(screen, self.title_font, 'ИУК4-33Б', (255, 238, 211), (500, 55))
         pygame.draw.line(screen, (204, 84, 57), (385, 91), (615, 91), 3)
-        self.centered(screen, self.title_font, 'ИУК4-33Б', (255, 238, 211), (500, 144))
-        self.centered(screen, self.heading_font, 'Гриша • Глеб • Егор', (242, 196, 171), (500, 193))
-        left = [('A', 'Влево'), ('D', 'Вправо'), ('W', 'Прыжок'),
-                ('R / T', 'Удары'), ('F', 'Провокация')]
-        right = [('LEFT / RIGHT', 'Движение'), ('UP', 'Прыжок'), ('O / P', 'Удары'),
-                 ('L', 'Провокация')]
+        self.centered(screen, self.heading_font, 'Гриша • Глеб • Егор', (242, 196, 171), (500, 115))
+        left = [('WASD', 'Движение'), ('R / T', 'Удары'), ('F', 'Провокация')]
+        right = [('ARROWS', 'Движение'), ('O / P', 'Удары'), ('L', 'Провокация')]
         self.panel(screen, pygame.Rect(20, 145, 280, 310), 'ИГРОК 1 — ЛЕВЫЙ БОЕЦ', left)
         self.panel(screen, pygame.Rect(700, 145, 280, 310), 'ИГРОК 2 — ПРАВЫЙ БОЕЦ', right)
+        screen.blit(self.small_font.render('W — прыжок, S не назначена', True, (210, 193, 181)), (35, 362))
         hovered = self.play_button.collidepoint(mouse_pos)
         color = (125, 35, 30) if pressed else (196, 62, 45) if hovered else (153, 42, 35)
         shadow = self.play_button.move(0, 5)

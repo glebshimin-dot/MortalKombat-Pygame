@@ -10,7 +10,7 @@ class App:
     def run(self):
         pygame.init()
         screen = pygame.display.set_mode((WIDTH, HEIGHT))
-        pygame.display.set_caption('ZoinksKombat')
+        pygame.display.set_caption('PyGame - Гриша Глеб Егор')
         clock = pygame.time.Clock()
         font = pygame.font.Font(None, 36)
         menu = Menu(font)
