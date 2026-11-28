@@ -1,5 +1,6 @@
 import pygame
 from .animation import load_animations
+from .menu import Menu
 
 
 class Selection:
@@ -41,10 +42,9 @@ class Selection:
             screen.fill((24, 29, 43))
         else:
             screen.blit(background, (0, 0))
-        title = font.render('SELECT YOUR FIGHTER', True, 'white')
-        screen.blit(title, title.get_rect(center=(500, 45)))
-        prompt = f'PLAYER {len(self.selected) + 1}: choose a fighter' if len(self.selected) < 2 else 'Both fighters selected'
-        screen.blit(font.render(prompt, True, 'white'), (315, 105))
+        Menu.centered(screen, font, 'Выберите два персонажа', 'white', (500, 45))
+        prompt = f'Игрок {len(self.selected) + 1}: выберите персонажа' if len(self.selected) < 2 else 'Оба персонажа выбраны'
+        Menu.centered(screen, font, prompt, 'white', (500, 120))
         pygame.draw.rect(screen, (65, 75, 95), self.back_button, border_radius=5)
         screen.blit(font.render('BACK', True, 'white'), (35, 30))
         for card, character, portrait in zip(self.cards, self.characters, self.portraits):
