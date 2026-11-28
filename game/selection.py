@@ -46,7 +46,7 @@ class Selection:
         prompt = f'Игрок {len(self.selected) + 1}: выберите персонажа' if len(self.selected) < 2 else 'Оба персонажа выбраны'
         Menu.centered(screen, font, prompt, 'white', (500, 120))
         pygame.draw.rect(screen, (65, 75, 95), self.back_button, border_radius=5)
-        screen.blit(font.render('BACK', True, 'white'), (35, 30))
+        Menu.centered(screen, font, 'НАЗАД', 'white', self.back_button.center)
         for card, character, portrait in zip(self.cards, self.characters, self.portraits):
             selected = character in self.selected
             pygame.draw.rect(screen, (65, 85, 110) if selected else (45, 52, 68), card, border_radius=8)
@@ -59,5 +59,4 @@ class Selection:
                 screen.blit(label, label.get_rect(center=(card.centerx, card.y + 245)))
         if len(self.selected) == 2:
             pygame.draw.rect(screen, (120, 65, 45), self.start_button, border_radius=6)
-            label = font.render('START FIGHT', True, 'white')
-            screen.blit(label, label.get_rect(center=self.start_button.center))
+            Menu.centered(screen, font, 'НАЧАТЬ ПОЕДИНОК', 'white', self.start_button.center)
