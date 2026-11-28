@@ -39,5 +39,5 @@ CHARACTERS = {
     'player2': character('player2', 'Horseman',
         sprite_sheet=ASSETS / 'images' / 'horseman' / 'Sprites' / 'horseman.png',
         sprite_steps=(3, 3, 1, 6, 6, 2, 5), sounds=('sword.wav', 'magic.wav')),
-    'player3': character('player3', 'Challenger', color=(90, 150, 220)),
+    'player3': character('player3', 'Глеб Шимин', color=(90, 150, 220)),
 }
