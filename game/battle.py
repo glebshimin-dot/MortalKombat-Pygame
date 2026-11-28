@@ -3,14 +3,18 @@ from .fighter import Fighter
 from .settings import WIDTH, HEIGHT
 
 class Battle:
-    def __init__(self, audio, background):
+    def __init__(self, audio, background, characters):
         self.audio, self.background = audio, background
+        self.characters = tuple(characters)
         self.score = [0, 0]
         self.reset()
 
     def reset(self):
-        punch = self.audio.sound('punch.mp3')
-        self.fighters = [Fighter(1, 'shaggy', 200, [punch, punch]), Fighter(2, 'horseman', 700, [self.audio.sound('sword.wav'), self.audio.sound('magic.wav')])]
+        self.fighters = [
+            Fighter(index + 1, character, 200 if index == 0 else 700,
+                    [self.audio.sound(name) for name in character.sounds])
+            for index, character in enumerate(self.characters)
+        ]
         self.round_end = None
 
     def update(self, keys):
@@ -35,5 +39,5 @@ class Battle:
             x = 20 if i == 0 else 580
             pygame.draw.rect(screen, 'white', (x - 2, 18, 404, 34))
             pygame.draw.rect(screen, 'red', (x, 20, 400, 30))
-            pygame.draw.rect(screen, 'green', (x, 20, 400 * fighter.health / 200, 30))
+            pygame.draw.rect(screen, 'green', (x, 20, 400 * fighter.health / fighter.character.health, 30))
             screen.blit(font.render(f'P{i + 1}: {self.score[i]}', True, 'white'), (x, 60))

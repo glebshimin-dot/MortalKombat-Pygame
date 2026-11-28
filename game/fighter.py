@@ -1,14 +1,16 @@
 import pygame
 from .animation import Animation, load_animations
-from .settings import CHARACTERS, SPEED, GRAVITY, GROUND, WIDTH
+from .settings import GRAVITY, GROUND, WIDTH
 
 class Fighter:
-    def __init__(self, player, name, x, sounds):
+    def __init__(self, player, character, x, sounds):
         self.player = player
-        self.rect = pygame.Rect(x, GROUND - 180, 80, 180)
-        self.animation = Animation(load_animations(name, CHARACTERS[name]))
+        self.character = character
+        width, height = character.hitbox
+        self.rect = pygame.Rect(x, GROUND - height, width, height)
+        self.animation = Animation(load_animations(character), character.frame_ms)
         self.sounds = sounds
-        self.health = 200
+        self.health = character.health
         self.velocity = 0
         self.attacking = False
         self.hurt = False
@@ -20,7 +22,7 @@ class Fighter:
         left, right, jump, attack1, attack2 = ((pygame.K_a, pygame.K_d, pygame.K_w, pygame.K_r, pygame.K_t) if self.player == 1 else (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_o, pygame.K_p))
         moving = False
         if enabled and self.health > 0 and not self.attacking and not self.hurt:
-            dx = (int(keys[right]) - int(keys[left])) * SPEED
+            dx = (int(keys[right]) - int(keys[left])) * self.character.speed
             self.rect.x += dx
             self.rect.clamp_ip(pygame.Rect(0, 0, WIDTH, GROUND))
             moving = dx != 0
@@ -34,7 +36,7 @@ class Fighter:
                     sound.play()
                 area = pygame.Rect(self.rect.centerx - (160 if self.flip else 0), self.rect.y, 160, self.rect.height)
                 if area.colliderect(target.rect):
-                    target.health = max(0, target.health - (20 if self.attack_type == 1 else 10))
+                    target.health = max(0, target.health - self.character.damage[self.attack_type - 1])
                     target.hurt = True
         self.velocity += GRAVITY
         self.rect.y += self.velocity
@@ -51,4 +53,5 @@ class Fighter:
 
     def draw(self, screen):
         image = pygame.transform.flip(self.animation.image, self.flip, False)
-        screen.blit(image, (self.rect.x - 200, self.rect.y - 92))
+        screen.blit(image, (self.rect.x - self.character.offset[0] * self.character.scale,
+                            self.rect.y - self.character.offset[1] * self.character.scale))

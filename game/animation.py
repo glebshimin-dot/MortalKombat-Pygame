@@ -1,42 +1,49 @@
 import pygame
-from .settings import ASSETS, FRAME_MS
+from .settings import FRAME_MS
 
-ACTIONS = ('idle', 'walk', 'jump', 'attack1', 'attack2', 'hurt', 'death')
+ACTIONS = ('idle', 'walk', 'jump', 'attack1', 'attack2', 'hurt', 'death', 'taunt')
 
 
-def load_animations(name, steps):
+def load_animations(character):
     # Отдельные PNG имеют приоритет над исходным спрайт-листом.
-    path = ASSETS / 'images' / name / 'Sprites' / (name + '.png')
-    try:
-        sheet = pygame.image.load(path).convert_alpha()
-    except (pygame.error, OSError):
-        sheet = None
+    sheet = None
+    if character.sprite_sheet:
+        try:
+            sheet = pygame.image.load(character.sprite_sheet).convert_alpha()
+        except (pygame.error, OSError):
+            pass
+    size = character.sprite_size * character.scale
     animations = {}
     for row, action in enumerate(ACTIONS):
         frames = []
-        for file in sorted((ASSETS / 'characters' / name / action).glob('*.png')):
+        for file in sorted((character.images / action).glob('*.png')):
             try:
-                frames.append(pygame.transform.scale(pygame.image.load(file).convert_alpha(), (400, 400)))
+                image = pygame.image.load(file).convert_alpha()
+                frames.append(pygame.transform.scale(image, (size, size)))
             except (pygame.error, OSError):
                 pass
-        if not frames and sheet:
-            for col in range(steps[row]):
-                rect = pygame.Rect(col * 100, row * 100, 100, 100)
+        if not frames and sheet and row < len(character.sprite_steps):
+            for col in range(character.sprite_steps[row]):
+                rect = pygame.Rect(col * character.sprite_size, row * character.sprite_size,
+                                   character.sprite_size, character.sprite_size)
                 if sheet.get_rect().contains(rect):
-                    frames.append(pygame.transform.scale(sheet.subsurface(rect), (400, 400)))
+                    frames.append(pygame.transform.scale(sheet.subsurface(rect), (size, size)))
         if not frames:
             frames = animations.get('idle', [])
         if not frames:
-            image = pygame.Surface((400, 400), pygame.SRCALPHA)
-            pygame.draw.rect(image, (200, 120, 80), (200, 92, 80, 180))
+            image = pygame.Surface((size, size), pygame.SRCALPHA)
+            x, y = (value * character.scale for value in character.offset)
+            pygame.draw.rect(image, character.color, (x, y, *character.hitbox), border_radius=15)
+            pygame.draw.circle(image, (240, 210, 175), (x + character.hitbox[0] // 2, y + 25), 22)
             frames = [image]
         animations[action] = frames
     return animations
 
 
 class Animation:
-    def __init__(self, frames):
+    def __init__(self, frames, durations=None):
         self.frames = frames
+        self.durations = durations or FRAME_MS
         self.action = 'idle'
         self.index = 0
         self.updated = pygame.time.get_ticks()
@@ -49,7 +56,7 @@ class Animation:
     def update(self):
         now = pygame.time.get_ticks()
         finished = False
-        if now - self.updated >= FRAME_MS[self.action]:
+        if now - self.updated >= self.durations.get(self.action, 100):
             self.updated = now
             self.index += 1
             if self.index >= len(self.frames[self.action]):
