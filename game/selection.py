@@ -36,8 +36,11 @@ class Selection:
                 break
         return None
 
-    def draw(self, screen, font):
-        screen.fill((24, 29, 43))
+    def draw(self, screen, font, background=None):
+        if background is None:
+            screen.fill((24, 29, 43))
+        else:
+            screen.blit(background, (0, 0))
         title = font.render('SELECT YOUR FIGHTER', True, 'white')
         screen.blit(title, title.get_rect(center=(500, 45)))
         prompt = f'PLAYER {len(self.selected) + 1}: choose a fighter' if len(self.selected) < 2 else 'Both fighters selected'

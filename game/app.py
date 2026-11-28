@@ -23,7 +23,7 @@ class App:
         audio.music()
         state, battle, winner = 'menu', None, None
         selection = None
-        play_button = pygame.Rect(400, 260, 200, 55)
+        play_button = menu.play_button
         running = True
         held_taunts = set()
         pause_started = 0
@@ -84,6 +84,9 @@ class App:
                             battle = Battle(audio, background, selection.selected)
                             state = 'battle'
                     elif state in ('menu', 'winner') and play_button.collidepoint(event.pos):
+                        if state == 'menu':
+                            menu.draw_main(screen, event.pos, pressed=True)
+                            pygame.display.flip()
                         selection = Selection(CHARACTERS.values())
                         state = 'selection'
             screen.blit(background, (0, 0))
@@ -93,7 +96,7 @@ class App:
                 if winner is not None:
                     state = 'winner'
             elif state == 'selection':
-                selection.draw(screen, font)
+                selection.draw(screen, font, menu.background)
             elif state == 'pause':
                 battle.draw(screen, font)
                 overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
@@ -109,8 +112,7 @@ class App:
                 menu.draw(screen, f'PLAYER {winner} WINS', ['PLAY AGAIN', 'ESC - quit'])
                 pygame.draw.rect(screen, 'white', play_button, 2)
             else:
-                menu.draw(screen, 'ZOINKS KOMBAT', ['PLAY', 'P1: A D W R T F', 'P2: arrows O P L', 'ESC - quit'])
-                pygame.draw.rect(screen, 'white', play_button, 2)
+                menu.draw_main(screen, pygame.mouse.get_pos())
             pygame.display.flip()
             clock.tick(FPS)
         pygame.quit()
