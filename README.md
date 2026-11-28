@@ -1,44 +1,15 @@
-# Rolea Theodor-Ioan, Mitran Andrei-Gabriel, Manea Dorin-Mihai
-# 323CA
-# Zoinks Combat
-# [Github Repository](https://github.com/TedyR10/ZoinksKombat)
+# ZoinksKombat
 
-## Overview
-   This project reiterates the beloved classic game Mortal Kombat in Python. There is a twist though! 
-The fighters are none other than some of our favorite Scooby Doo characters: Shaggy and the Headless Horseman. 
-The game consists of two rounds or unlimited rounds if you're feeling saucy :weary:
+Игра для двух игроков на Python 3.12 и Pygame. Исходные ресурсы и лицензия находятся в `src`.
 
-We hope you will have a great time playing it! Take a moment of appreciation for the soundtrack :relieved:
+## Запуск в PyCharm
 
-## Used technologies
-- Python 3;
-- pygame;
-- Photoshop;
-- Youtube to MP3 converter.
+1. Откройте папку проекта и выберите интерпретатор Python 3.12.
+2. Установите зависимости командой `python -m pip install -r requirements.txt` в терминале PyCharm.
+3. Запустите `main.py`.
 
-## Instructions to run the game
-    First, install all the dependecies by running the install.sh script. Then run the game by running the Makefile.
+Игрок 1 использует A и D для движения, W для прыжка, R и T для атак. Игрок 2 использует стрелки влево и вправо, стрелку вверх для прыжка, O и P для атак. Enter запускает бой, Escape приостанавливает его. Побеждает игрок, выигравший два раунда.
 
-## Instructions to play the game
-    From the menu, click Play and you will be redirected to the game. The number of options can be chosen from the Options menu.
+## Ресурсы
 
-## Contributions of each member
-### Tedy
-- Created the animation logic for the characters;
-- Designed the spritesheets of the characters in Photoshop;
-- install.sh.
-
-### Andrei
-- Implemented the fighting logic;
-- Created the menus;
-- Makefile.
-
-### Dorin
-- Combined the independent parts of the game into a single project;
-- Music and SFX;
-- README.md.
-
-## Encountered difficulties
-- The number of sprites for each animation;
-- Working in pygame;
-- Architecture of the project.
+Пути вычисляются относительно проекта. Для замены анимации добавьте PNG-кадры в `src/assets/characters/<имя>/<действие>/`. Имена действий указаны в `game/animation.py`. Кадры загружаются по имени файла. При отсутствии отдельных кадров используется исходный спрайт-лист, а затем резервное изображение. Скорости анимаций, размер окна и скорость движения задаются в `game/settings.py`.
