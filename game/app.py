@@ -15,7 +15,7 @@ class App:
         font = pygame.font.Font(None, 36)
         menu = Menu(font)
         try:
-            background = pygame.transform.scale(pygame.image.load(ASSETS / 'images' / 'background' / 'background.jpg').convert(), (WIDTH, HEIGHT))
+            background = pygame.transform.scale(pygame.image.load(ASSETS / 'backgrounds' / 'arena.png').convert(), (WIDTH, HEIGHT))
         except (pygame.error, OSError):
             background = pygame.Surface((WIDTH, HEIGHT))
             background.fill((35, 35, 45))
