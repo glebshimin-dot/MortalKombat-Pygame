@@ -20,7 +20,7 @@ class TauntTests(unittest.TestCase):
         pygame.display.set_mode((WIDTH, HEIGHT))
         self.audio = Audio()
         self.battle = Battle(self.audio, pygame.Surface((WIDTH, HEIGHT)),
-                             list(CHARACTERS.values())[:2])
+                             [CHARACTERS['player1'], CHARACTERS['player2']])
 
     def tearDown(self):
         pygame.quit()
@@ -29,7 +29,7 @@ class TauntTests(unittest.TestCase):
         self.assertNotEqual(self.battle.fighters[0].character.images,
                             self.battle.fighters[1].character.images)
         with patch.object(self.audio, 'load_sound') as loader:
-            Battle(self.audio, pygame.Surface((WIDTH, HEIGHT)), list(CHARACTERS.values())[:2])
+            Battle(self.audio, pygame.Surface((WIDTH, HEIGHT)), [CHARACTERS['player1'], CHARACTERS['player2']])
             paths = [call.args[0] for call in loader.call_args_list]
             self.assertTrue(any(str(p).endswith('player1/voice_taunt.wav') for p in paths))
             self.assertTrue(any(str(p).endswith('player2/voice_taunt.wav') for p in paths))

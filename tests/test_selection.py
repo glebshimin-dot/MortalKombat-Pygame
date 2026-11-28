@@ -66,7 +66,7 @@ class SelectionTests(unittest.TestCase):
              patch('game.app.Battle', wraps=Battle) as create_battle:
             App().run()
             self.assertEqual(create_battle.call_count, 1)
-            self.assertEqual([c.id for c in create_battle.call_args.args[2]], ['player1', 'player2'])
+            self.assertEqual([c.id for c in create_battle.call_args.args[2]], ['player2', 'player3'])
         pygame.init()
         pygame.display.set_mode((WIDTH, HEIGHT))
 

@@ -33,11 +33,11 @@ def character(id, name, **kwargs):
 
 
 CHARACTERS = {
-    'player1': character('player1', 'Егор Морозов',
-        sprite_sheet=ASSETS / 'images' / 'shaggy' / 'Sprites' / 'shaggy.png',
-        sprite_steps=(6, 5, 3, 6, 3, 2, 3)),
     'player2': character('player2', 'Гриша Попов',
         sprite_sheet=ASSETS / 'images' / 'horseman' / 'Sprites' / 'horseman.png',
         sprite_steps=(3, 3, 1, 6, 6, 2, 5), sounds=('sword.wav', 'magic.wav')),
     'player3': character('player3', 'Глеб Шимин', color=(90, 150, 220)),
+    'player1': character('player1', 'Егор Морозов',
+        sprite_sheet=ASSETS / 'images' / 'shaggy' / 'Sprites' / 'shaggy.png',
+        sprite_steps=(6, 5, 3, 6, 3, 2, 3)),
 }
