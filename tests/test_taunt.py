@@ -37,10 +37,11 @@ class TauntTests(unittest.TestCase):
                                        pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_o, pygame.K_p)}
         for player in self.battle.fighters:
             player.voice = Mock()
-        with patch('pygame.time.get_ticks', return_value=1000), patch.object(self.audio, 'play') as play:
+        with patch('pygame.time.get_ticks', return_value=1000):
             self.battle.taunt(1)
             self.battle.taunt(2)
-            self.assertEqual(play.call_count, 2)
+            for fighter in self.battle.fighters:
+                fighter.voice.play.assert_called_once_with('taunt', 1000)
             self.assertTrue(all(f.taunting and f.animation.action == 'taunt' for f in self.battle.fighters))
             self.assertFalse(self.battle.fighters[0].taunt())
         with patch('pygame.time.get_ticks', return_value=2000):

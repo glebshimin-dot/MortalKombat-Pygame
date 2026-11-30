@@ -7,6 +7,7 @@ class Audio:
     def __init__(self, enabled=AUDIO_ENABLED, music_volume=MUSIC_VOLUME,
                  effects_volume=EFFECTS_VOLUME):
         self.enabled = enabled
+        self.missing_voices = set()
         self.music_volume = max(0.0, min(1.0, music_volume))
         self.effects_volume = max(0.0, min(1.0, effects_volume))
         try:
@@ -52,3 +53,63 @@ class Audio:
     def stop_effects(self):
         if pygame.mixer.get_init():
             pygame.mixer.stop()
+
+
+class FighterVoice:
+    """Один канал на бойца, без очереди и наложения его реплик."""
+
+    def __init__(self, audio, character, player):
+        from .settings import VOICE_GAINS, VOICE_PRIORITIES, VOICE_COOLDOWNS_MS, VOICE_VOLUME
+        self.audio = audio
+        self.priorities = VOICE_PRIORITIES
+        self.cooldowns = VOICE_COOLDOWNS_MS
+        self.volume = VOICE_VOLUME
+        self.gains = VOICE_GAINS.get(character.id, {})
+        self.sounds = {}
+        self.last_played = {}
+        self.current = None
+        self.walking = False
+        self.channel = None
+        if pygame.mixer.get_init():
+            pygame.mixer.set_num_channels(max(8, pygame.mixer.get_num_channels()))
+            pygame.mixer.set_reserved(2)
+            self.channel = pygame.mixer.Channel(player - 1)
+            self.channel.stop()
+        for event in self.priorities:
+            path = character.images / f'voice_{event}.wav'
+            sound = audio.load_sound(path)
+            self.sounds[event] = sound
+            if sound is None and path not in audio.missing_voices:
+                print(f'Предупреждение: голос недоступен: {path}')
+                audio.missing_voices.add(path)
+
+    def play(self, event, now=None):
+        if not self.audio.enabled or self.channel is None:
+            return False
+        sound = self.sounds.get(event)
+        if sound is None:
+            return False
+        now = pygame.time.get_ticks() if now is None else now
+        interval = self.cooldowns.get(event, 0)
+        if event == 'walk':
+            interval = max(interval, round(sound.get_length() * 1000))
+        if event in self.last_played and now - self.last_played[event] < interval:
+            return False
+        if self.channel.get_busy() and self.current is not None:
+            if event == self.current or self.priorities[event] <= self.priorities[self.current]:
+                return False
+        self.channel.set_volume(max(0.0, min(1.0, self.volume * self.gains.get(event, 1.0))))
+        self.channel.play(sound)
+        self.current = event
+        self.last_played[event] = now
+        return True
+
+    def stop_walk(self):
+        self.walking = False
+        if self.channel and self.current == 'walk':
+            self.channel.stop()
+            self.current = None
+
+    def resume_after(self, elapsed):
+        for event in self.last_played:
+            self.last_played[event] += elapsed

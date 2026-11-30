@@ -10,6 +10,10 @@ class Battle:
         self.reset()
 
     def reset(self):
+        # Останавливаем реплики предыдущего раунда перед созданием новых бойцов.
+        for fighter in getattr(self, 'fighters', []):
+            if fighter.voice and fighter.voice.channel:
+                fighter.voice.channel.stop()
         self.fighters = [
             Fighter(index + 1, character, 200 if index == 0 else 700,
                     [self.audio.sound(name) for name in character.sounds], self.audio)
@@ -27,6 +31,8 @@ class Battle:
             self.round_end += elapsed
         for fighter in self.fighters:
             fighter.animation.updated += elapsed
+            if fighter.voice:
+                fighter.voice.resume_after(elapsed)
             if fighter.last_taunt is not None:
                 fighter.last_taunt += elapsed
 
