@@ -97,6 +97,26 @@ class TauntTests(unittest.TestCase):
         self.assertEqual(pause.call_count, 2)
         self.assertEqual(resume.call_count, 2)
 
+    def test_pause_keyboard_returns_to_menu_and_starts_new_match(self):
+        click = lambda pos: pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=pos)
+        key = lambda value: pygame.event.Event(pygame.KEYDOWN, key=value)
+        events = [
+            [key(pygame.K_RETURN)], [click((200, 250))], [click((500, 250))],
+            [click((500, 510))], [key(pygame.K_ESCAPE)], [key(pygame.K_DOWN)],
+            [key(pygame.K_RETURN)], [key(pygame.K_RETURN)],
+            [click((500, 250))], [click((800, 250))], [click((500, 510))],
+            [pygame.event.Event(pygame.QUIT)],
+        ]
+        with patch('game.app.pygame.event.get', side_effect=events), \
+             patch('game.app.Battle', wraps=Battle) as create_battle, \
+             patch.object(Audio, 'stop_effects') as stop_effects:
+            App().run()
+        self.assertEqual(create_battle.call_count, 2)
+        first, second = create_battle.call_args_list
+        self.assertEqual([character.id for character in first.args[2]], ['player2', 'player3'])
+        self.assertEqual([character.id for character in second.args[2]], ['player3', 'player1'])
+        stop_effects.assert_called_once()
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -27,6 +27,7 @@ class App:
         running = True
         held_taunts = set()
         pause_started = 0
+        pause_selection = 0
         pause_buttons = [pygame.Rect(370, 250 + i * 65, 260, 50) for i in range(3)]
         while running:
             for event in pygame.event.get():
@@ -42,6 +43,7 @@ class App:
                     if event.key == pygame.K_ESCAPE:
                         if state == 'battle':
                             pause_started = pygame.time.get_ticks()
+                            pause_selection = 0
                             audio.pause()
                             state = 'pause'
                         elif state == 'pause':
@@ -52,14 +54,25 @@ class App:
                             state = 'menu'
                         else:
                             running = False
+                    elif state == 'pause' and event.key in (pygame.K_UP, pygame.K_DOWN):
+                        direction = -1 if event.key == pygame.K_UP else 1
+                        pause_selection = (pause_selection + direction) % len(pause_buttons)
                     elif event.key == pygame.K_RETURN:
                         if state in ('menu', 'winner'):
                             selection = Selection(CHARACTERS.values())
                             state = 'selection'
                         elif state == 'pause':
-                            battle.resume_after(pygame.time.get_ticks() - pause_started)
-                            audio.resume()
-                            state = 'battle'
+                            if pause_selection == 0:
+                                battle.resume_after(pygame.time.get_ticks() - pause_started)
+                                audio.resume()
+                                state = 'battle'
+                            elif pause_selection == 1:
+                                audio.stop_effects()
+                                audio.resume()
+                                battle = None
+                                state = 'menu'
+                            else:
+                                running = False
                         elif state == 'selection' and len(selection.selected) == 2:
                             battle = Battle(audio, background, selection.selected)
                             state = 'battle'
@@ -102,12 +115,12 @@ class App:
                 overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
                 overlay.fill((0, 0, 0, 190))
                 screen.blit(overlay, (0, 0))
-                title = font.render('PAUSED', True, 'white')
+                title = font.render('ПАУЗА', True, 'white')
                 screen.blit(title, title.get_rect(center=(500, 200)))
-                for rect, label in zip(pause_buttons, ('RESUME', 'MAIN MENU', 'QUIT')):
-                    pygame.draw.rect(screen, (65, 75, 95), rect, border_radius=5)
-                    text = font.render(label, True, 'white')
-                    screen.blit(text, text.get_rect(center=rect.center))
+                for index, (rect, label) in enumerate(zip(pause_buttons, ('ПРОДОЛЖИТЬ', 'ГЛАВНОЕ МЕНЮ', 'ВЫХОД'))):
+                    color = (160, 62, 49) if index == pause_selection else (65, 75, 95)
+                    pygame.draw.rect(screen, color, rect, border_radius=5)
+                    Menu.centered(screen, font, label, 'white', rect.center)
             elif state == 'winner':
                 menu.draw(screen, f'PLAYER {winner} WINS', ['PLAY AGAIN', 'ESC - quit'])
                 pygame.draw.rect(screen, 'white', play_button, 2)
