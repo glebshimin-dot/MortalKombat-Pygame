@@ -8,6 +8,7 @@ class Audio:
                  effects_volume=EFFECTS_VOLUME):
         self.enabled = enabled
         self.missing_voices = set()
+        self.current_music = None
         self.music_volume = max(0.0, min(1.0, music_volume))
         self.effects_volume = max(0.0, min(1.0, effects_volume))
         try:
@@ -30,13 +31,18 @@ class Audio:
             sound.set_volume(self.effects_volume)
             sound.play()
 
-    def music(self):
-        if not self.enabled:
+    def music(self, scene='menu'):
+        # Экран выбора использует музыку меню, пауза сохраняет позицию трека.
+        tracks = {'menu': 'menu_theme.mp3', 'battle': 'battle_theme.mp3'}
+        if not self.enabled or scene == self.current_music:
             return
         try:
-            pygame.mixer.music.load(ASSETS / 'audio' / 'song.mp3')
+            pygame.mixer.music.stop()
+            self.current_music = None
+            pygame.mixer.music.load(str(ASSETS / 'audio' / tracks[scene]))
             pygame.mixer.music.set_volume(self.music_volume)
             pygame.mixer.music.play(-1)
+            self.current_music = scene
         except (pygame.error, OSError):
             pass
 

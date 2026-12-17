@@ -68,6 +68,7 @@ class App:
                                 state = 'battle'
                             elif pause_selection == 1:
                                 audio.stop_effects()
+                                audio.music('menu')
                                 audio.resume()
                                 battle = None
                                 state = 'menu'
@@ -75,6 +76,7 @@ class App:
                                 running = False
                         elif state == 'selection' and len(selection.selected) == 2:
                             battle = Battle(audio, background, selection.selected)
+                            audio.music('battle')
                             state = 'battle'
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     if state == 'pause':
@@ -84,6 +86,7 @@ class App:
                             state = 'battle'
                         elif pause_buttons[1].collidepoint(event.pos):
                             audio.stop_effects()
+                            audio.music('menu')
                             audio.resume()
                             battle = None
                             state = 'menu'
@@ -95,6 +98,7 @@ class App:
                             state = 'menu'
                         elif result == 'start':
                             battle = Battle(audio, background, selection.selected)
+                            audio.music('battle')
                             state = 'battle'
                     elif state in ('menu', 'winner') and play_button.collidepoint(event.pos):
                         if state == 'menu':
@@ -107,6 +111,7 @@ class App:
                 winner = battle.update(pygame.key.get_pressed())
                 battle.draw(screen, font)
                 if winner is not None:
+                    audio.music('menu')
                     state = 'winner'
             elif state == 'selection':
                 selection.draw(screen, font, menu.selection_background)
