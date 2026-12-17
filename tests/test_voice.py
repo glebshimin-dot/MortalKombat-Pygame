@@ -3,10 +3,14 @@ os.environ['SDL_VIDEODRIVER'] = 'dummy'
 os.environ['SDL_AUDIODRIVER'] = 'dummy'
 
 import unittest
+import tempfile
+import wave
+from dataclasses import replace
+from pathlib import Path
 from unittest.mock import Mock, patch
 import pygame
 
-from game.audio import Audio, FighterVoice
+from game.audio import Audio, FighterVoice, ShuffleBag
 from game.battle import Battle
 from game.characters import CHARACTERS, character
 
@@ -21,6 +25,38 @@ class VoiceTests(unittest.TestCase):
 
     def tearDown(self):
         pygame.quit()
+
+    def test_shuffle_bag_cycles_without_repeats(self):
+        for count in (1, 2, 5):
+            bag = ShuffleBag(range(count))
+            sequence = [bag.next() for _ in range(count * 12)]
+            for i in range(0, len(sequence), count):
+                self.assertEqual(set(sequence[i:i + count]), set(range(count)))
+            if count > 1:
+                self.assertTrue(all(a != b for a, b in zip(sequence, sequence[1:])))
+
+    def test_variant_loading_and_rejected_events_do_not_consume_bag(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            folder = Path(temp_dir)
+            for filename in ('voice_attack1.wav', 'voice_attack1_02.wav',
+                             'voice_attack1_03.wav', 'voice_attack1_other.wav'):
+                with wave.open(str(folder / filename), 'wb') as sound:
+                    sound.setnchannels(1)
+                    sound.setsampwidth(2)
+                    sound.setframerate(44100)
+                    sound.writeframes(b'\x00\x00' * 441)
+            fighter = replace(CHARACTERS['player1'], images=folder)
+            voice = FighterVoice(self.audio, fighter, 1)
+            self.assertEqual(len(voice.sounds['attack1']), 3)
+            self.assertFalse(voice.sounds['attack2'])
+            voice.channel = Mock()
+            voice.channel.get_busy.return_value = True
+            voice.current = 'death'
+            self.assertFalse(voice.play('attack1', 1000))
+            self.assertIsNone(voice.bags['attack1'].last)
+            voice.channel.get_busy.return_value = False
+            self.assertTrue(voice.play('attack1', 1000))
+            self.assertIsNotNone(voice.bags['attack1'].last)
 
     def test_per_character_and_separate_channels(self):
         a, b = self.battle.fighters
@@ -52,14 +88,15 @@ class VoiceTests(unittest.TestCase):
 
     def test_walk_interval_and_actual_mixer_channels(self):
         first, second = self.battle.fighters
-        with patch('pygame.time.get_ticks', return_value=1000):
+        with patch('pygame.time.get_ticks', return_value=1000), \
+             patch('game.audio.random.randint', return_value=2500):
             self.assertTrue(first.voice.play('walk'))
             self.assertTrue(second.voice.play('jump'))
         self.assertTrue(first.voice.channel.get_busy())
         self.assertTrue(second.voice.channel.get_busy())
-        self.assertFalse(first.voice.play('walk', 2599))
+        self.assertFalse(first.voice.play('walk', 3499))
         first.voice.channel.stop()
-        self.assertTrue(first.voice.play('walk', 2600))
+        self.assertTrue(first.voice.play('walk', 3500))
         self.audio.pause()
         self.audio.resume()
         self.assertTrue(pygame.mixer.get_init())

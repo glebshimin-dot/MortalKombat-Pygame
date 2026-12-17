@@ -23,4 +23,5 @@ VOICE_GAINS = {
 }
 VOICE_PRIORITIES = {'walk': 10, 'taunt': 45, 'jump': 55,
                     'attack1': 70, 'attack2': 70, 'hurt': 80, 'death': 100}
-VOICE_COOLDOWNS_MS = {'walk': 1600, 'jump': 400, 'hurt': 200, 'taunt': 500}
+VOICE_COOLDOWNS_MS = {'jump': 400, 'hurt': 200, 'taunt': 500}
+VOICE_WALK_INTERVAL_MS = (2500, 3500)

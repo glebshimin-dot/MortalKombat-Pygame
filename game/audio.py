@@ -1,4 +1,6 @@
 """Загрузка и управление музыкой, эффектами и голосами."""
+import random
+
 import pygame
 from .settings import ASSETS, AUDIO_ENABLED, MUSIC_VOLUME, EFFECTS_VOLUME
 
@@ -61,17 +63,40 @@ class Audio:
             pygame.mixer.stop()
 
 
+class ShuffleBag:
+    """Перемешивает варианты и исключает повтор между циклами."""
+
+    def __init__(self, items):
+        self.items = tuple(items)
+        self.remaining = []
+        self.last = None
+
+    def next(self):
+        if not self.remaining:
+            self.remaining = list(range(len(self.items)))
+            random.shuffle(self.remaining)
+            if len(self.remaining) > 1 and self.remaining[-1] == self.last:
+                self.remaining[0], self.remaining[-1] = self.remaining[-1], self.remaining[0]
+        index = self.remaining.pop()
+        self.last = index
+        return self.items[index]
+
+
 class FighterVoice:
     """Один канал на бойца, без очереди и наложения его реплик."""
 
     def __init__(self, audio, character, player):
-        from .settings import VOICE_GAINS, VOICE_PRIORITIES, VOICE_COOLDOWNS_MS, VOICE_VOLUME
+        from .settings import (VOICE_GAINS, VOICE_PRIORITIES, VOICE_COOLDOWNS_MS,
+                               VOICE_VOLUME, VOICE_WALK_INTERVAL_MS)
         self.audio = audio
         self.priorities = VOICE_PRIORITIES
         self.cooldowns = VOICE_COOLDOWNS_MS
         self.volume = VOICE_VOLUME
         self.gains = VOICE_GAINS.get(character.id, {})
         self.sounds = {}
+        self.bags = {}
+        self.walk_interval_range = VOICE_WALK_INTERVAL_MS
+        self.walk_interval = 0
         self.last_played = {}
         self.current = None
         self.walking = False
@@ -82,32 +107,43 @@ class FighterVoice:
             self.channel = pygame.mixer.Channel(player - 1)
             self.channel.stop()
         for event in self.priorities:
-            path = character.images / f'voice_{event}.wav'
-            sound = audio.load_sound(path)
-            self.sounds[event] = sound
-            if sound is None and path not in audio.missing_voices:
-                print(f'Предупреждение: голос недоступен: {path}')
-                audio.missing_voices.add(path)
+            base = character.images / f'voice_{event}.wav'
+            prefix = f'voice_{event}_'
+            variants = sorted(path for path in character.images.glob(f'{prefix}*.wav')
+                              if path.stem[len(prefix):].isdigit())
+            paths = [base, *variants]
+            sounds = []
+            for path in paths:
+                if path == base or path.exists():
+                    sound = audio.load_sound(path)
+                    if sound is not None:
+                        sounds.append(sound)
+                    elif path not in audio.missing_voices:
+                        print(f'Предупреждение: голос недоступен: {path}')
+                        audio.missing_voices.add(path)
+            self.sounds[event] = sounds
+            if sounds:
+                self.bags[event] = ShuffleBag(sounds)
 
     def play(self, event, now=None):
-        if not self.audio.enabled or self.channel is None:
-            return False
-        sound = self.sounds.get(event)
-        if sound is None:
+        if not self.audio.enabled or self.channel is None or event not in self.bags:
             return False
         now = pygame.time.get_ticks() if now is None else now
-        interval = self.cooldowns.get(event, 0)
-        if event == 'walk':
-            interval = max(interval, round(sound.get_length() * 1000))
+        interval = self.walk_interval if event == 'walk' else self.cooldowns.get(event, 0)
         if event in self.last_played and now - self.last_played[event] < interval:
             return False
         if self.channel.get_busy() and self.current is not None:
             if event == self.current or self.priorities[event] <= self.priorities[self.current]:
                 return False
+        # Вариант расходуется только при реальном запуске, а не при отклонённом событии.
+        sound = self.bags[event].next()
         self.channel.set_volume(max(0.0, min(1.0, self.volume * self.gains.get(event, 1.0))))
         self.channel.play(sound)
         self.current = event
         self.last_played[event] = now
+        if event == 'walk':
+            self.walk_interval = max(random.randint(*self.walk_interval_range),
+                                     round(sound.get_length() * 1000))
         return True
 
     def stop_walk(self):
