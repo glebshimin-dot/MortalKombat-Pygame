@@ -11,6 +11,7 @@ class Audio:
         self.enabled = enabled
         self.missing_voices = set()
         self.voice_history = {}
+        self.taunt_history = {}
         self.current_music = None
         self.music_volume = max(0.0, min(1.0, music_volume))
         self.effects_volume = max(0.0, min(1.0, effects_volume))
@@ -137,18 +138,24 @@ class FighterVoice:
                     self.bags[event] = ShuffleBag(sounds)
                     audio.voice_history[history_key] = self.bags[event]
 
-    def play(self, event, now=None):
-        if not self.audio.enabled or self.channel is None or event not in self.bags:
+    def can_play(self, event, now):
+        if not self.audio.enabled or self.channel is None:
             return False
-        now = pygame.time.get_ticks() if now is None else now
         interval = self.walk_interval if event == 'walk' else self.cooldowns.get(event, 0)
         if event in self.last_played and now - self.last_played[event] < interval:
             return False
         if self.channel.get_busy() and self.current is not None:
             if event == self.current or self.priorities[event] <= self.priorities[self.current]:
                 return False
-        # Вариант расходуется только при реальном запуске, а не при отклонённом событии.
-        sound = self.bags[event].next()
+        return True
+
+    def play(self, event, now=None, sound=None):
+        now = pygame.time.get_ticks() if now is None else now
+        if not self.can_play(event, now) or (sound is None and event not in self.bags):
+            return False
+        # Вариант расходуется только при реальном запуске.
+        if sound is None:
+            sound = self.bags[event].next()
         self.channel.set_volume(max(0.0, min(1.0, self.volume * self.gains.get(event, 1.0) * self.sound_gains.get(id(sound), 1.0))))
         self.channel.play(sound)
         self.current = event

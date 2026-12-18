@@ -1,6 +1,6 @@
 import pygame
 from .animation import Animation, load_animations
-from .audio import FighterVoice
+from .audio import FighterVoice, ShuffleBag
 from .settings import GRAVITY, GROUND, WIDTH
 
 class Fighter:
@@ -13,6 +13,34 @@ class Fighter:
         self.sounds = sounds
         self.audio = audio
         self.voice = FighterVoice(audio, character, player) if audio else None
+        self.taunt_variants = {'default': (self.animation.frames['taunt'], None)}
+        self.taunt_bag = None
+        if audio:
+            variants_dir = character.images / 'taunt_variants'
+            for folder in sorted(variants_dir.glob('*')):
+                if not folder.is_dir():
+                    continue
+                try:
+                    images = [pygame.image.load(path).convert_alpha() for path in sorted(folder.glob('*.png'))]
+                    voice = audio.load_sound(folder / 'voice.wav')
+                    if not images or voice is None:
+                        continue
+                    size = character.sprite_size * character.scale
+                    frames = []
+                    for image in images:
+                        # Исходные жесты крупнее базовых кадров; выравниваем масштаб и опору.
+                        canvas = pygame.Surface((256, 256), pygame.SRCALPHA)
+                        scaled = pygame.transform.smoothscale(image, (128, 128))
+                        canvas.blit(scaled, (89, 49))
+                        frames.append(pygame.transform.smoothscale(canvas, (size, size)))
+                    self.taunt_variants[folder.name] = (frames, voice)
+                except (pygame.error, OSError):
+                    continue
+            options = tuple(self.taunt_variants)
+            self.taunt_bag = audio.taunt_history.get(character.id)
+            if self.taunt_bag is None or self.taunt_bag.items != options:
+                self.taunt_bag = ShuffleBag(options)
+                audio.taunt_history[character.id] = self.taunt_bag
         self.taunting = False
         self.last_taunt = None
         self.animation.durations = dict(character.frame_ms, taunt=character.taunt_frame_ms)
@@ -31,12 +59,24 @@ class Fighter:
             return False
         if self.last_taunt is not None and now - self.last_taunt < self.character.taunt_cooldown_ms:
             return False
+        if self.voice and self.voice.channel and not self.voice.can_play('taunt', now):
+            return False
+        variant = self.taunt_bag.next() if self.taunt_bag else 'default'
+        frames, sound = self.taunt_variants[variant]
+        self.animation.frames['taunt'] = frames
+        duration = self.character.taunt_frame_ms
+        if sound is not None:
+            duration = max(duration, int(sound.get_length() * 1000 / len(frames)) + 1)
+        self.animation.durations['taunt'] = duration
         self.last_taunt = now
         self.taunting = True
         self.animation.set('taunt')
         if self.voice:
             self.voice.stop_walk()
-            self.voice.play('taunt', now)
+            if sound is None:
+                self.voice.play('taunt', now)
+            else:
+                self.voice.play('taunt', now, sound=sound)
         return True
 
     def update(self, keys, target, enabled=True):

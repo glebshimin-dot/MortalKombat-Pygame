@@ -37,6 +37,8 @@ class TauntTests(unittest.TestCase):
                                        pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_o, pygame.K_p)}
         for player in self.battle.fighters:
             player.voice = Mock()
+            player.taunt_bag = Mock()
+            player.taunt_bag.next.return_value = 'default'
         with patch('pygame.time.get_ticks', return_value=1000):
             self.battle.taunt(1)
             self.battle.taunt(2)
