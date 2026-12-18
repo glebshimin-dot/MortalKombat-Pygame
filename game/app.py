@@ -5,11 +5,13 @@ from .battle import Battle
 from .menu import Menu
 from .characters import CHARACTERS
 from .selection import Selection
+from .display import Display
 
 class App:
     def run(self):
         pygame.init()
-        screen = pygame.display.set_mode((WIDTH, HEIGHT))
+        display = Display()
+        screen = display.screen
         pygame.display.set_caption('PyGame - Гриша Глеб Егор')
         clock = pygame.time.Clock()
         font = pygame.font.Font(None, 36)
@@ -33,9 +35,14 @@ class App:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     running = False
+                elif event.type == pygame.VIDEORESIZE:
+                    display.resize(event.size)
                 elif event.type == pygame.KEYUP:
                     held_taunts.discard(event.key)
                 elif event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_F11 or (event.key == pygame.K_f and pygame.key.get_mods() & pygame.KMOD_CTRL and pygame.key.get_mods() & pygame.KMOD_META):
+                        display.toggle()
+                        continue
                     if event.key in (pygame.K_f, pygame.K_l):
                         if event.key not in held_taunts and state == 'battle':
                             battle.taunt(1 if event.key == pygame.K_f else 2)
@@ -79,6 +86,7 @@ class App:
                             audio.music('battle')
                             state = 'battle'
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    event.pos = display.logical_pos(event.pos)
                     if state == 'pause':
                         if pause_buttons[0].collidepoint(event.pos):
                             battle.resume_after(pygame.time.get_ticks() - pause_started)
@@ -103,7 +111,7 @@ class App:
                     elif state in ('menu', 'winner') and play_button.collidepoint(event.pos):
                         if state == 'menu':
                             menu.draw_main(screen, event.pos, pressed=True)
-                            pygame.display.flip()
+                            display.present()
                         selection = Selection(CHARACTERS.values())
                         state = 'selection'
             screen.blit(background, (0, 0))
@@ -130,7 +138,7 @@ class App:
                 menu.draw(screen, f'PLAYER {winner} WINS', ['PLAY AGAIN', 'ESC - quit'])
                 pygame.draw.rect(screen, 'white', play_button, 2)
             else:
-                menu.draw_main(screen, pygame.mouse.get_pos())
-            pygame.display.flip()
+                menu.draw_main(screen, display.logical_pos(pygame.mouse.get_pos()))
+            display.present()
             clock.tick(FPS)
         pygame.quit()
