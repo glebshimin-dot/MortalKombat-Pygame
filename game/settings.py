@@ -25,3 +25,11 @@ VOICE_PRIORITIES = {'walk': 10, 'taunt': 45, 'jump': 55,
                     'attack1': 70, 'attack2': 70, 'hurt': 80, 'death': 100}
 VOICE_COOLDOWNS_MS = {'jump': 400, 'hurt': 200, 'taunt': 500}
 VOICE_WALK_INTERVAL_MS = (2500, 3500)
+
+# Дополнительная коррекция громких вариантов по измеренному RMS.
+VOICE_FILE_GAINS = {
+    'player2': {'voice_jump_02.wav': 0.45, 'voice_jump_03.wav': 0.52,
+                'voice_attack1_02.wav': 0.44, 'voice_attack1_03.wav': 0.31,
+                'voice_walk_02.wav': 0.61, 'voice_walk_03.wav': 0.60,
+                'voice_death_05.wav': 0.56},
+}

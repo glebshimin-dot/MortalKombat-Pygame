@@ -10,6 +10,7 @@ class Audio:
                  effects_volume=EFFECTS_VOLUME):
         self.enabled = enabled
         self.missing_voices = set()
+        self.voice_history = {}
         self.current_music = None
         self.music_volume = max(0.0, min(1.0, music_volume))
         self.effects_volume = max(0.0, min(1.0, effects_volume))
@@ -87,7 +88,7 @@ class FighterVoice:
 
     def __init__(self, audio, character, player):
         from .settings import (VOICE_GAINS, VOICE_PRIORITIES, VOICE_COOLDOWNS_MS,
-                               VOICE_VOLUME, VOICE_WALK_INTERVAL_MS)
+                               VOICE_VOLUME, VOICE_WALK_INTERVAL_MS, VOICE_FILE_GAINS)
         self.audio = audio
         self.priorities = VOICE_PRIORITIES
         self.cooldowns = VOICE_COOLDOWNS_MS
@@ -95,6 +96,8 @@ class FighterVoice:
         self.gains = VOICE_GAINS.get(character.id, {})
         self.sounds = {}
         self.bags = {}
+        self.sound_gains = {}
+        file_gains = VOICE_FILE_GAINS.get(character.id, {})
         self.walk_interval_range = VOICE_WALK_INTERVAL_MS
         self.walk_interval = 0
         self.last_played = {}
@@ -118,12 +121,21 @@ class FighterVoice:
                     sound = audio.load_sound(path)
                     if sound is not None:
                         sounds.append(sound)
+                        self.sound_gains[id(sound)] = file_gains.get(path.name, 1.0)
                     elif path not in audio.missing_voices:
                         print(f'Предупреждение: голос недоступен: {path}')
                         audio.missing_voices.add(path)
             self.sounds[event] = sounds
             if sounds:
-                self.bags[event] = ShuffleBag(sounds)
+                history_key = (character.id, event)
+                previous = audio.voice_history.get(history_key)
+                if previous and len(previous.items) == len(sounds):
+                    # Сохраняем позиции и порядок, заменяя звуковые объекты нового бойца.
+                    previous.items = tuple(sounds)
+                    self.bags[event] = previous
+                else:
+                    self.bags[event] = ShuffleBag(sounds)
+                    audio.voice_history[history_key] = self.bags[event]
 
     def play(self, event, now=None):
         if not self.audio.enabled or self.channel is None or event not in self.bags:
@@ -137,7 +149,7 @@ class FighterVoice:
                 return False
         # Вариант расходуется только при реальном запуске, а не при отклонённом событии.
         sound = self.bags[event].next()
-        self.channel.set_volume(max(0.0, min(1.0, self.volume * self.gains.get(event, 1.0))))
+        self.channel.set_volume(max(0.0, min(1.0, self.volume * self.gains.get(event, 1.0) * self.sound_gains.get(id(sound), 1.0))))
         self.channel.play(sound)
         self.current = event
         self.last_played[event] = now
