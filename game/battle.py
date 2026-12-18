@@ -1,11 +1,14 @@
 import pygame
 from .fighter import Fighter
 from .characters import CHARACTERS
+from .arenas import SeasonalArena
 from .settings import WIDTH, HEIGHT
 
 class Battle:
     def __init__(self, audio, background, characters):
         self.audio, self.background = audio, background
+        self.arenas = SeasonalArena(background)
+        self.transition_started = None
         self.characters = tuple(characters)
         self.score = [0, 0]
         self.round_number = 1
@@ -37,6 +40,8 @@ class Battle:
         # Исключаем время паузы из игровых таймеров.
         if self.round_end is not None:
             self.round_end += elapsed
+        if self.transition_started is not None:
+            self.transition_started += elapsed
         for fighter in self.fighters:
             fighter.animation.updated += elapsed
             if fighter.voice:
@@ -70,11 +75,12 @@ class Battle:
                         active[self.loser], self.reserve = self.reserve, active[self.loser]
                         self.characters = tuple(active)
                     self.round_number += 1
+                    self.transition_started = pygame.time.get_ticks()
                 self.reset()
         return None
 
     def draw(self, screen, font):
-        screen.blit(self.background, (0, 0))
+        screen.blit(self.arenas.background(self.round_number), (0, 0))
         for fighter in self.fighters:
             fighter.draw(screen)
         for i, fighter in enumerate(self.fighters):
@@ -91,3 +97,11 @@ class Battle:
             screen.blit(self.small_font.render(streak, True, 'white'), (x, 89))
         round_text = self.round_font.render(f'ROUND {self.round_number}', True, 'white')
         screen.blit(round_text, round_text.get_rect(center=(500, 35)))
+        if self.transition_started is not None:
+            elapsed = pygame.time.get_ticks() - self.transition_started
+            if elapsed < 500:
+                fade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+                fade.fill((0, 0, 0, round(255 * (1 - elapsed / 500))))
+                screen.blit(fade, (0, 0))
+            else:
+                self.transition_started = None
