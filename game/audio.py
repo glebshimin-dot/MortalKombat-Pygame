@@ -170,6 +170,15 @@ class FighterVoice:
                                      round(sound.get_length() * 1000))
         return True
 
+    def is_playing(self, event):
+        """Проверяем именно реплику указанного события на канале бойца."""
+        if self.channel is None or self.current != event:
+            return False
+        try:
+            return self.channel.get_busy()
+        except pygame.error:
+            return False
+
     def stop_walk(self):
         self.walking = False
         if self.channel and self.current == 'walk':

@@ -43,6 +43,8 @@ class TournamentTests(unittest.TestCase):
             battle.fighters[loser].death_complete = True
             with patch('pygame.time.get_ticks', return_value=now + 2100):
                 battle.update(self.keys)
+            with patch('pygame.time.get_ticks', return_value=now + 2600):
+                battle.update(self.keys)
             self.assertEqual(battle.characters[1-loser].id, before[1-loser].id)
             self.assertEqual(battle.characters[loser].id, reserve.id)
             self.assertEqual(battle.reserve.id, before[loser].id)
@@ -63,6 +65,8 @@ class TournamentTests(unittest.TestCase):
         for fighter in battle.fighters:
             fighter.death_complete = True
         with patch('pygame.time.get_ticks', return_value=now + 2100):
+            battle.update(self.keys)
+        with patch('pygame.time.get_ticks', return_value=now + 2600):
             battle.update(self.keys)
         self.assertEqual(battle.characters, before)
         self.assertEqual(battle.reserve, reserve)

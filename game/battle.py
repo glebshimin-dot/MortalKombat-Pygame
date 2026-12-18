@@ -34,6 +34,7 @@ class Battle:
             for index, character in enumerate(self.characters)
         ]
         self.round_end = None
+        self.defeat_finished_at = None
 
     def taunt(self, player):
         if self.round_end is None:
@@ -49,6 +50,8 @@ class Battle:
             self.round_end += elapsed
         if self.transition_started is not None:
             self.transition_started += elapsed
+        if self.defeat_finished_at is not None:
+            self.defeat_finished_at += elapsed
         self.commentator.resume_after(elapsed)
         for fighter in self.fighters:
             fighter.animation.updated += elapsed
@@ -58,9 +61,13 @@ class Battle:
                 fighter.last_taunt += elapsed
 
     def update(self, keys):
+        if self.paused_at is not None:
+            return None
         a, b = self.fighters
-        a.update(keys, b, self.round_end is None)
-        b.update(keys, a, self.round_end is None)
+        active = self.round_end is None and a.health > 0 and b.health > 0
+        a.update(keys, b, active)
+        active = active and a.health > 0 and b.health > 0
+        b.update(keys, a, active)
         if self.round_end is None and (a.health <= 0 or b.health <= 0):
             self.round_end = pygame.time.get_ticks()
             self.loser = None if a.health <= 0 and b.health <= 0 else (0 if a.health <= 0 else 1)
@@ -74,9 +81,16 @@ class Battle:
                 win_stats['best'] = max(win_stats['best'], win_stats['streak'])
                 loss_stats['losses'] += 1
                 loss_stats['streak'] = 0
-        if self.round_end is not None and pygame.time.get_ticks() - self.round_end >= 2000:
+        if self.round_end is not None:
             defeated = [fighter for fighter in self.fighters if fighter.health <= 0]
-            if all(fighter.death_complete for fighter in defeated):
+            finished = all(fighter.death_complete and
+                           (fighter.voice is None or not fighter.voice.is_playing('death'))
+                           for fighter in defeated)
+            if finished and self.defeat_finished_at is None:
+                self.defeat_finished_at = pygame.time.get_ticks()
+            if not finished:
+                self.defeat_finished_at = None
+            if self.defeat_finished_at is not None and pygame.time.get_ticks() - self.defeat_finished_at >= 500:
                 if self.loser is not None:
                     if self.reserve is not None:
                         active = list(self.characters)
