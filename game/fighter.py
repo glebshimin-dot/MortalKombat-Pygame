@@ -45,6 +45,7 @@ class Fighter:
         self.last_taunt = None
         self.animation.durations = dict(character.frame_ms, taunt=character.taunt_frame_ms)
         self.health = character.health
+        self.death_complete = False
         self.velocity = 0
         self.attacking = False
         self.hurt = False
@@ -132,7 +133,9 @@ class Fighter:
             else:
                 self.voice.stop_walk()
         if animation_finished:
-            if action == 'taunt':
+            if action == 'death':
+                self.death_complete = True
+            elif action == 'taunt':
                 self.taunting = False
                 self.animation.set('idle')
             elif action in ('hurt', 'attack1', 'attack2'):

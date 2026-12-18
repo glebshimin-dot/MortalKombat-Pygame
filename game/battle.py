@@ -1,5 +1,6 @@
 import pygame
 from .fighter import Fighter
+from .characters import CHARACTERS
 from .settings import WIDTH, HEIGHT
 
 class Battle:
@@ -7,6 +8,13 @@ class Battle:
         self.audio, self.background = audio, background
         self.characters = tuple(characters)
         self.score = [0, 0]
+        self.round_number = 1
+        self.small_font = pygame.font.Font(None, 22)
+        self.round_font = pygame.font.Font(None, 30)
+        self.reserve = next((character for character in CHARACTERS.values()
+                             if character.id not in {c.id for c in self.characters}), None)
+        self.stats = {character.id: {'wins': 0, 'losses': 0, 'streak': 0, 'best': 0}
+                      for character in CHARACTERS.values()}
         self.reset()
 
     def reset(self):
@@ -41,13 +49,28 @@ class Battle:
         a.update(keys, b, self.round_end is None)
         b.update(keys, a, self.round_end is None)
         if self.round_end is None and (a.health <= 0 or b.health <= 0):
-            winner = 1 if a.health <= 0 else 0
-            self.score[winner] += 1
             self.round_end = pygame.time.get_ticks()
+            self.loser = None if a.health <= 0 and b.health <= 0 else (0 if a.health <= 0 else 1)
+            if self.loser is not None:
+                winner = 1 - self.loser
+                self.score[winner] += 1
+                win_stats = self.stats[self.characters[winner].id]
+                loss_stats = self.stats[self.characters[self.loser].id]
+                win_stats['wins'] += 1
+                win_stats['streak'] += 1
+                win_stats['best'] = max(win_stats['best'], win_stats['streak'])
+                loss_stats['losses'] += 1
+                loss_stats['streak'] = 0
         if self.round_end is not None and pygame.time.get_ticks() - self.round_end >= 2000:
-            if max(self.score) >= 2:
-                return self.score.index(max(self.score)) + 1
-            self.reset()
+            defeated = [fighter for fighter in self.fighters if fighter.health <= 0]
+            if all(fighter.death_complete for fighter in defeated):
+                if self.loser is not None:
+                    if self.reserve is not None:
+                        active = list(self.characters)
+                        active[self.loser], self.reserve = self.reserve, active[self.loser]
+                        self.characters = tuple(active)
+                    self.round_number += 1
+                self.reset()
         return None
 
     def draw(self, screen, font):
@@ -59,6 +82,12 @@ class Battle:
             pygame.draw.rect(screen, 'white', (x - 2, 18, 404, 34))
             pygame.draw.rect(screen, 'red', (x, 20, 400, 30))
             pygame.draw.rect(screen, 'green', (x, 20, 400 * fighter.health / fighter.character.health, 30))
-            label = f'{fighter.character.name}: {self.score[i]}'
+            stats = self.stats[fighter.character.id]
+            label = f"{fighter.character.name}: {stats['wins']} / {stats['losses']}"
             screen.blit(font.render(label, True, 'black'), (x + 2, 62))
             screen.blit(font.render(label, True, 'white'), (x, 60))
+            streak = f"Серия: {stats['streak']}  Макс: {stats['best']}"
+            screen.blit(self.small_font.render(streak, True, 'black'), (x + 1, 90))
+            screen.blit(self.small_font.render(streak, True, 'white'), (x, 89))
+        round_text = self.round_font.render(f'ROUND {self.round_number}', True, 'white')
+        screen.blit(round_text, round_text.get_rect(center=(500, 35)))
