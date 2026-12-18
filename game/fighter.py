@@ -9,13 +9,17 @@ class Fighter:
         self.character = character
         width, height = character.hitbox
         self.rect = pygame.Rect(x, GROUND - height, width, height)
-        self.animation = Animation(load_animations(character), character.frame_ms)
+        cached = audio.visual_cache.get(character.id) if audio else None
+        frames = dict(cached[0]) if cached else load_animations(character)
+        self.animation = Animation(frames, character.frame_ms)
         self.sounds = sounds
         self.audio = audio
         self.voice = FighterVoice(audio, character, player) if audio else None
         self.taunt_variants = {'default': (self.animation.frames['taunt'], None)}
         self.taunt_bag = None
-        if audio:
+        if cached:
+            self.taunt_variants = dict(cached[1])
+        if audio and not cached:
             variants_dir = character.images / 'taunt_variants'
             for folder in sorted(variants_dir.glob('*')):
                 if not folder.is_dir():
@@ -36,6 +40,13 @@ class Fighter:
                     self.taunt_variants[folder.name] = (frames, voice)
                 except (pygame.error, OSError):
                     continue
+            audio.visual_cache[character.id] = (dict(self.animation.frames), dict(self.taunt_variants))
+        if audio:
+            # Старая анимация и каждый её ранее доступный голос образуют отдельный комплект.
+            default_frames = self.taunt_variants['default'][0]
+            for index, sound in enumerate(self.voice.sounds.get('taunt', [])):
+                variant_id = 'default' if index == 0 else f'default_{index + 1:02}'
+                self.taunt_variants[variant_id] = (default_frames, sound)
             options = tuple(self.taunt_variants)
             self.taunt_bag = audio.taunt_history.get(character.id)
             if self.taunt_bag is None or self.taunt_bag.items != options:
@@ -60,7 +71,7 @@ class Fighter:
             return False
         if self.last_taunt is not None and now - self.last_taunt < self.character.taunt_cooldown_ms:
             return False
-        if self.voice and self.voice.channel and not self.voice.can_play('taunt', now):
+        if self.voice and self.voice.channel and self.audio.enabled and not self.voice.can_play('taunt', now):
             return False
         variant = self.taunt_bag.next() if self.taunt_bag else 'default'
         frames, sound = self.taunt_variants[variant]

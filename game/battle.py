@@ -11,6 +11,7 @@ class Battle:
         self.arenas = SeasonalArena(background)
         self.commentator = Commentator()
         self.transition_started = None
+        self.paused_at = None
         self.characters = tuple(characters)
         self.score = [0, 0]
         self.round_number = 1
@@ -38,7 +39,11 @@ class Battle:
         if self.round_end is None:
             self.fighters[player - 1].taunt()
 
+    def pause(self, now):
+        self.paused_at = now
+
     def resume_after(self, elapsed):
+        self.paused_at = None
         # Исключаем время паузы из игровых таймеров.
         if self.round_end is not None:
             self.round_end += elapsed
@@ -85,7 +90,8 @@ class Battle:
 
     def draw(self, screen, font):
         screen.blit(self.arenas.background(self.round_number), (0, 0))
-        self.commentator.draw(screen, self.arenas.transform(self.round_number))
+        now = self.paused_at if self.paused_at is not None else pygame.time.get_ticks()
+        self.commentator.draw(screen, self.arenas.transform(self.round_number), now)
         for fighter in self.fighters:
             fighter.draw(screen)
         for i, fighter in enumerate(self.fighters):
@@ -103,7 +109,7 @@ class Battle:
         round_text = self.round_font.render(f'ROUND {self.round_number}', True, 'white')
         screen.blit(round_text, round_text.get_rect(center=(500, 35)))
         if self.transition_started is not None:
-            elapsed = pygame.time.get_ticks() - self.transition_started
+            elapsed = now - self.transition_started
             if elapsed < 500:
                 fade = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
                 fade.fill((0, 0, 0, round(255 * (1 - elapsed / 500))))

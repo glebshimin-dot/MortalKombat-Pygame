@@ -50,6 +50,7 @@ class App:
                     if event.key == pygame.K_ESCAPE:
                         if state == 'battle':
                             pause_started = pygame.time.get_ticks()
+                            battle.pause(pause_started)
                             pause_selection = 0
                             audio.pause()
                             state = 'pause'

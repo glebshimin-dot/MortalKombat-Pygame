@@ -12,6 +12,8 @@ class Audio:
         self.missing_voices = set()
         self.voice_history = {}
         self.taunt_history = {}
+        self.sound_cache = {}
+        self.visual_cache = {}
         self.current_music = None
         self.music_volume = max(0.0, min(1.0, music_volume))
         self.effects_volume = max(0.0, min(1.0, effects_volume))
@@ -25,10 +27,13 @@ class Audio:
         return self.load_sound(ASSETS / 'audio' / name)
 
     def load_sound(self, path):
-        try:
-            return pygame.mixer.Sound(str(path))
-        except (pygame.error, OSError):
-            return None
+        path = str(path)
+        if path not in self.sound_cache:
+            try:
+                self.sound_cache[path] = pygame.mixer.Sound(path)
+            except (pygame.error, OSError):
+                return None
+        return self.sound_cache[path]
 
     def play(self, sound):
         if self.enabled and sound:

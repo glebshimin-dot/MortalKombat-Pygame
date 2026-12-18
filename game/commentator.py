@@ -54,14 +54,15 @@ class Commentator:
         if self.next_line is not None:
             self.next_line += elapsed
 
-    def draw(self, screen, transform):
+    def draw(self, screen, transform, now=None):
+        now = pygame.time.get_ticks() if now is None else now
         if not self.frames:
             return
         scale, offset = transform
         x = round(653 * scale + offset[0])
         y = round(357 * scale + offset[1])
         size = max(1, round(44 * scale))
-        index = 0 if self.start is None else ((pygame.time.get_ticks() - self.start) // 140) % len(self.frames)
+        index = 0 if self.start is None else ((now - self.start) // 140) % len(self.frames)
         key = (index, size)
         if key not in self.scaled:
             self.scaled[key] = pygame.transform.smoothscale(self.frames[index], (size, size))
@@ -91,6 +92,6 @@ class Commentator:
         pygame.draw.polygon(bubble, (255, 247, 225), [(tail_x - 5, height), (tail_x + 5, height), (tail_x, height + 7)])
         for i, line in enumerate(lines):
             bubble.blit(self.font.render(line, True, (25, 25, 30)), (12, 8 + i * self.font.get_linesize()))
-        elapsed = pygame.time.get_ticks() - self.start
+        elapsed = now - self.start
         bubble.set_alpha(max(0, min(255, round(255 * min(elapsed / 250, (self.duration - elapsed) / 250)))))
         screen.blit(bubble, (left, top))

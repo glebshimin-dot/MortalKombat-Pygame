@@ -43,7 +43,7 @@ class TauntTests(unittest.TestCase):
             self.battle.taunt(1)
             self.battle.taunt(2)
             for fighter in self.battle.fighters:
-                fighter.voice.play.assert_called_once_with('taunt', 1000)
+                fighter.voice.play.assert_called_once_with('taunt', 1000, sound=fighter.taunt_variants['default'][1])
             self.assertTrue(all(f.taunting and f.animation.action == 'taunt' for f in self.battle.fighters))
             self.assertFalse(self.battle.fighters[0].taunt())
         with patch('pygame.time.get_ticks', return_value=2000):
