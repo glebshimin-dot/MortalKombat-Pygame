@@ -2,12 +2,14 @@ import pygame
 from .fighter import Fighter
 from .characters import CHARACTERS
 from .arenas import SeasonalArena
+from .commentator import Commentator
 from .settings import WIDTH, HEIGHT
 
 class Battle:
     def __init__(self, audio, background, characters):
         self.audio, self.background = audio, background
         self.arenas = SeasonalArena(background)
+        self.commentator = Commentator()
         self.transition_started = None
         self.characters = tuple(characters)
         self.score = [0, 0]
@@ -42,6 +44,7 @@ class Battle:
             self.round_end += elapsed
         if self.transition_started is not None:
             self.transition_started += elapsed
+        self.commentator.resume_after(elapsed)
         for fighter in self.fighters:
             fighter.animation.updated += elapsed
             if fighter.voice:
@@ -77,10 +80,12 @@ class Battle:
                     self.round_number += 1
                     self.transition_started = pygame.time.get_ticks()
                 self.reset()
+        self.commentator.update(self.round_end is None)
         return None
 
     def draw(self, screen, font):
         screen.blit(self.arenas.background(self.round_number), (0, 0))
+        self.commentator.draw(screen, self.arenas.transform(self.round_number))
         for fighter in self.fighters:
             fighter.draw(screen)
         for i, fighter in enumerate(self.fighters):
